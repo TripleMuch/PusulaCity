@@ -3,12 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kuantum Pusulası Pro - Kuş Bakışı</title>
+    <title>Kuantum Pusulası Pro - Bilimsel Uçuş Simülatörü</title>
     <style>
+        :root {
+            --primary: #4da6ff;
+            --bg-dark: #0f0f0f;
+            --panel: #1e1e1e;
+        }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #1a1a1a;
-            color: #f0f0f0;
+            background-color: var(--bg-dark);
+            color: #e0e0e0;
             margin: 0;
             padding: 20px;
             display: flex;
@@ -16,176 +22,216 @@
             align-items: center;
             min-height: 100vh;
         }
+
         .container {
-            background-color: #262626;
+            background-color: var(--panel);
             padding: 25px;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
-            max-width: 950px;
+            border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.8);
+            max-width: 1000px;
             width: 100%;
             display: flex;
             flex-wrap: wrap;
-            gap: 25px;
+            gap: 30px;
+            border: 1px solid #333;
         }
-        h1 { width: 100%; text-align: center; color: #4da6ff; border-bottom: 2px solid #333; padding-bottom: 10px; margin: 0; }
+
+        h1 { width: 100%; text-align: center; color: var(--primary); margin: 0 0 10px 0; font-size: 26px; text-transform: uppercase; letter-spacing: 2px; }
         
         .controls { flex: 1; min-width: 320px; display: flex; flex-direction: column; gap: 15px; }
-        .visual { flex: 1.2; min-width: 320px; display: flex; flex-direction: column; align-items: center; }
+        .visual { flex: 1.2; min-width: 380px; display: flex; flex-direction: column; align-items: center; }
 
-        .slider-group { background: #333; padding: 12px; border-radius: 10px; }
-        label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 13px; color: #4da6ff; }
-        input[type=range], select { width: 100%; cursor: pointer; background: #444; color: white; border: none; padding: 5px; border-radius: 5px; }
-        .value-display { float: right; color: #fff; }
+        .slider-group { background: #262626; padding: 15px; border-radius: 12px; border-left: 4px solid var(--primary); }
+        label { display: block; font-weight: bold; margin-bottom: 8px; font-size: 13px; color: var(--primary); }
+        input[type=range], select { width: 100%; cursor: pointer; background: #333; color: white; border: none; padding: 8px; border-radius: 5px; }
+        .value-display { float: right; color: #fff; font-family: 'Courier New', Courier, monospace; font-size: 14px; }
 
         .canvas-container {
             position: relative;
-            width: 350px;
-            height: 350px;
+            width: 400px;
+            height: 400px;
             border-radius: 50%;
             overflow: hidden;
-            border: 5px solid #444;
-            box-shadow: 0 0 25px rgba(0,0,0,0.5);
-            transition: all 0.4s ease;
+            border: 8px solid #333;
+            box-shadow: 0 0 40px rgba(0,0,0,0.5);
+            background: #000;
         }
-        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-        #backgroundImage { width: 100%; height: 100%; object-fit: cover; transition: filter 0.5s ease; }
+        
+        #movingBackground {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&q=80');
+            background-size: cover;
+            background-repeat: repeat-y;
+            transition: filter 0.3s ease;
+        }
 
-        .status-box { padding: 12px; border-radius: 8px; font-weight: bold; text-align: center; font-size: 16px; margin-top: 10px; }
-        .active { background: rgba(46, 204, 113, 0.2); color: #2ecc71; border: 1px solid #2ecc71; }
-        .warning { background: rgba(241, 196, 15, 0.2); color: #f1c40f; border: 1px solid #f1c40f; }
-        .danger { background: rgba(231, 76, 60, 0.2); color: #e74c3c; border: 1px solid #e74c3c; }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+
+        .status-box { padding: 15px; border-radius: 10px; font-weight: bold; text-align: center; font-size: 16px; transition: 0.4s; border: 1px solid transparent; }
+        .active { background: rgba(46, 204, 113, 0.1); color: #2ecc71; border-color: #2ecc71; }
+        .warning { background: rgba(241, 196, 15, 0.1); color: #f1c40f; border-color: #f1c40f; }
+        .danger { background: rgba(231, 76, 60, 0.1); color: #e74c3c; border-color: #e74c3c; }
+
+        .info-text { font-size: 11px; color: #777; margin-top: 15px; text-align: center; line-height: 1.4; }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Kuantum Pusulası Simülatörü v2.0</h1>
+    <h1>Kuantum Pusulası Simülatörü</h1>
     
     <div class="controls">
         <div class="slider-group">
-            <label>Işık Spektrumu (Dalga Boyu) <span class="value-display" id="lightVal">Mavi (450nm)</span></label>
+            <label>Işık Spektrumu (Dalga Boyu) <span class="value-display" id="lightVal">Mavi</span></label>
             <select id="lightSelect">
-                <option value="blue">Mavi Işık (Aktif Kriptokrom)</option>
-                <option value="red">Kırmızı Işık (Pasif Kriptokrom)</option>
+                <option value="blue">Mavi Işık (Normal Navigasyon)</option>
+                <option value="green">Yeşil Işık (Zayıf/Distortive)</option>
+                <option value="red">Kırmızı Işık (Etkisiz/Kör)</option>
             </select>
         </div>
 
         <div class="slider-group">
-            <label>Uçuş İrtifası <span class="value-display" id="altVal">0m</span></label>
-            <input type="range" id="altSlider" min="0" max="1000" value="0">
+            <label>Uçuş Hızı <span class="value-display" id="speedVal">25 km/h</span></label>
+            <input type="range" id="speedSlider" min="0" max="20" value="5">
         </div>
 
         <div class="slider-group">
-            <label>Manyetik Alan Açısı <span class="value-display" id="angleVal">0°</span></label>
-            <input type="range" id="angleSlider" min="0" max="180" value="0">
+            <label>İrtifa (Yükseklik) <span class="value-display" id="altVal">100m</span></label>
+            <input type="range" id="altSlider" min="0" max="1000" value="100">
         </div>
 
         <div class="slider-group">
-            <label>RF Kirliliği (Gürültü) <span class="value-display" id="noiseVal">0%</span></label>
+            <label>Gövde Açısı (Heading) <span class="value-display" id="angleVal">0°</span></label>
+            <input type="range" id="angleSlider" min="0" max="360" value="0">
+        </div>
+
+        <div class="slider-group">
+            <label>RF Kirliliği (Manyetik Gürültü) <span class="value-display" id="noiseVal">0%</span></label>
             <input type="range" id="noiseSlider" min="0" max="100" value="0">
         </div>
 
-        <div id="statusBox" class="status-box active">Navigasyon: AKTİF</div>
+        <div id="statusBox" class="status-box active">SİSTEM AKTİF</div>
     </div>
 
     <div class="visual">
-        <div class="canvas-container" id="canvasWrapper">
-            <img id="backgroundImage" src="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=800&q=80">
-            <canvas id="visionCanvas" width="350" height="350"></canvas>
+        <div class="canvas-container">
+            <div id="movingBackground"></div>
+            <canvas id="visionCanvas" width="400" height="400"></canvas>
         </div>
-        <p style="font-size: 12px; color: #888; margin-top: 15px; text-align: center;">
-            <b>Bilgi:</b> Kırmızı ışık fotonları manyetik duyarlı radikal çiftlerini tetiklemek için yeterli enerjiye sahip değildir.
+        <p class="info-text">
+            <b>Bilimsel Not:</b> Kriptokromlar (Cry4) mavi ışıkta tam verimle çalışır. Yeşil ışıkta kuantum verimi düşer (disorientasyon), kırmızı ışıkta ise radikal çifti mekanizması tetiklenemez.
         </p>
     </div>
 </div>
 
 <script>
-    const elements = {
+    const config = {
+        speed: document.getElementById('speedSlider'),
+        alt: document.getElementById('altSlider'),
         angle: document.getElementById('angleSlider'),
         noise: document.getElementById('noiseSlider'),
-        alt: document.getElementById('altSlider'),
         light: document.getElementById('lightSelect'),
+        bg: document.getElementById('movingBackground'),
         canvas: document.getElementById('visionCanvas'),
-        img: document.getElementById('backgroundImage'),
-        status: document.getElementById('statusBox'),
-        wrapper: document.getElementById('canvasWrapper')
+        status: document.getElementById('statusBox')
     };
 
-    const ctx = elements.canvas.getContext('2d');
+    const ctx = config.canvas.getContext('2d');
+    let bgPos = 0;
 
-    function update() {
-        const angle = parseInt(elements.angle.value);
-        const noise = parseInt(elements.noise.value) / 100;
-        const altitude = parseInt(elements.alt.value);
-        const isBlueLight = elements.light.value === 'blue';
+    function animate() {
+        const speed = parseInt(config.speed.value);
+        const altitude = parseInt(config.alt.value);
+        const angle = parseInt(config.angle.value);
+        const noise = parseInt(config.noise.value) / 100;
+        const lightMode = config.light.value;
 
-        // UI Güncelleme
-        document.getElementById('angleVal').innerText = angle + '°';
-        document.getElementById('noiseVal').innerText = (noise * 100).toFixed(0) + '%';
-        document.getElementById('altVal').innerText = altitude + 'm';
-        document.getElementById('lightVal').innerText = isBlueLight ? "Mavi (450nm)" : "Kırmızı (650nm)";
+        // 1. Arka Plan Dinamiği
+        bgPos -= speed * 0.7;
+        config.bg.style.backgroundPosition = `center ${bgPos}px`;
+        config.bg.style.filter = `blur(${altitude / 180}px) brightness(${1.1 - altitude/2500})`;
 
-        // İrtifa Efekti: Şehir bulanıklaşır
-        elements.img.style.filter = `blur(${altitude / 100}px) brightness(${1 - altitude/2000})`;
+        // 2. Arayüz Yazıları
+        document.getElementById('speedVal').innerText = (speed * 5) + " km/h";
+        document.getElementById('altVal').innerText = altitude + "m";
+        document.getElementById('angleVal').innerText = angle + "°";
+        document.getElementById('noiseVal').innerText = (noise * 100).toFixed(0) + "%";
+        document.getElementById('lightVal').innerText = lightMode.charAt(0).toUpperCase() + lightMode.slice(1);
 
-        // Durum Mantığı
-        if (!isBlueLight) {
-            elements.status.innerText = "Navigasyon: DEVRE DIŞI (Yanlış Işık)";
-            elements.status.className = "status-box danger";
-        } else if (noise > 0.6) {
-            elements.status.innerText = "Navigasyon: KÖR (RF Sisi)";
-            elements.status.className = "status-box danger";
-        } else if (noise > 0.3) {
-            elements.status.innerText = "Navigasyon: ZAYIF";
-            elements.status.className = "status-box warning";
+        // 3. Pusula Matematiği ve Çizim
+        ctx.clearRect(0, 0, 400, 400);
+        
+        let intensity = 0;
+        let statusText = "";
+        let statusClass = "";
+
+        if (lightMode === 'blue') {
+            intensity = (1 - noise) * 0.6;
+            statusText = noise > 0.5 ? "ZAYIF SİNYAL" : "NAVİGASYON: AKTİF";
+            statusClass = noise > 0.5 ? "warning" : "active";
+        } else if (lightMode === 'green') {
+            intensity = (1 - noise) * 0.15; // Yeşil ışıkta çok daha silik
+            statusText = "DİSORYANTASYON (YEŞİL IŞIK)";
+            statusClass = "warning";
         } else {
-            elements.status.innerText = "Navigasyon: AKTİF";
-            elements.status.className = "status-box active";
+            intensity = 0; // Kırmızıda tamamen kapalı
+            statusText = "NAVİGASYON: KÖR";
+            statusClass = "danger";
         }
 
-        // Çizim
-        ctx.clearRect(0, 0, 350, 350);
-        
-        if (isBlueLight) {
+        if (intensity > 0) {
             const rad = angle * Math.PI / 180;
-            const intensity = (1 - noise) * 0.6;
-            
             ctx.save();
-            ctx.translate(175, 175);
+            ctx.translate(200, 200);
             ctx.rotate(rad);
             
-            const grad = ctx.createLinearGradient(-175, 0, 175, 0);
-            grad.addColorStop(0, `rgba(52, 152, 219, ${intensity})`);
+            // Manyetik Bant (Gradient)
+            const grad = ctx.createLinearGradient(-200, 0, 200, 0);
+            const color = lightMode === 'blue' ? '52, 152, 219' : '46, 204, 113';
+            
+            grad.addColorStop(0, `rgba(${color}, ${intensity})`);
             grad.addColorStop(0.5, `rgba(255, 255, 255, 0)`);
-            grad.addColorStop(1, `rgba(52, 152, 219, ${intensity})`);
+            grad.addColorStop(1, `rgba(${color}, ${intensity})`);
             
             ctx.fillStyle = grad;
-            ctx.fillRect(-175, -175, 350, 350);
+            ctx.fillRect(-200, -200, 400, 400);
+
+            // Yön İşaretleri (N - S)
+            if (noise < 0.8) {
+                ctx.font = "bold 24px 'Segoe UI'";
+                ctx.fillStyle = `rgba(255, 255, 255, ${intensity + 0.3})`;
+                ctx.textAlign = "center";
+                ctx.fillText("N", 0, -165); 
+                ctx.fillText("S", 0, 185);
+            }
             ctx.restore();
         }
 
-        // Parazit Efekti
+        config.status.innerText = statusText;
+        config.status.className = "status-box " + statusClass;
+
+        // 4. RF Gürültüsü (Parazit)
         if (noise > 0) {
-            const imageData = ctx.getImageData(0, 0, 350, 350);
-            const data = imageData.data;
+            const imgData = ctx.getImageData(0, 0, 400, 400);
+            const data = imgData.data;
             for (let i = 0; i < data.length; i += 4) {
                 if (Math.random() < noise) {
                     const c = Math.random() * 255;
-                    data[i] = !isBlueLight ? 255 : c; // Kırmızı ışıkta parazit kırmızımsı
-                    data[i+1] = !isBlueLight ? 0 : c;
-                    data[i+2] = !isBlueLight ? 0 : c;
-                    data[i+3] = isBlueLight ? 100 : 150;
+                    data[i] = (lightMode === 'red') ? 255 : c;
+                    data[i+1] = (lightMode === 'red') ? 0 : c;
+                    data[i+2] = (lightMode === 'red') ? 0 : c;
+                    data[i+3] = 120;
                 }
             }
-            ctx.putImageData(imageData, 0, 0);
+            ctx.putImageData(imgData, 0, 0);
         }
+
+        requestAnimationFrame(animate);
     }
 
-    [elements.angle, elements.noise, elements.alt, elements.light].forEach(el => {
-        el.addEventListener('input', update);
-    });
-
-    elements.img.onload = update;
+    animate();
 </script>
 
 </body>
